@@ -22,12 +22,14 @@ const ok = (name, cond, detail = "") => { checks.push({ name, pass: !!cond, deta
 
   // 시나리오 1: 11/15 야생화 단지 근처에서 지갑 분실 → 신고
   await page.fill("#asof", "2026-11-17"); await page.dispatchEvent("#asof", "change");
+  await page.click("#submit");
+  ok("품목 미선택 시 화면 안 오류 안내(alert 아님)", (await page.textContent("#catErr")).length > 0);
   await page.click('[data-cat="WALLET"]');
   await page.fill("#fText", "검정 반지갑");
   await page.fill("#fDate", "2026-11-15");
   await page.click('[data-zone="WILD"]');
   await page.click("#submit");
-  const first = await page.textContent("#results .cand .name").catch(() => null);
+  const first = await page.textContent("#results .tagcard .tagname").catch(() => null);
   ok("신고 즉시 후보 제시", first, `1순위=${first}`);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: path.join(out, "01_report_match.png"), fullPage: false });
@@ -38,7 +40,9 @@ const ok = (name, cond, detail = "") => { checks.push({ name, pass: !!cond, deta
   await page.click("#qSend");
   ok("소유 확인 후 수령 안내·타임라인", await page.isVisible("#modal .timeline"));
   await page.screenshot({ path: path.join(out, "02_claim_pickup.png") });
-  await page.click("#modal [data-close]");
+  await page.keyboard.press("Escape");
+  ok("Esc로 모달 닫힘", !(await page.isVisible("#modal")));
+  ok("모달 닫으면 연 버튼으로 포커스 복귀", await page.evaluate(() => document.activeElement?.dataset?.claim != null));
 
   // 시나리오 2: 후보 없는 신고(대기) → 안내센터가 새 습득물 등록 → 자동 알림
   await page.click('[data-cat="AUDIO"]');
@@ -51,7 +55,9 @@ const ok = (name, cond, detail = "") => { checks.push({ name, pass: !!cond, deta
   await page.click('[data-tab="center"]');
   const kpi0 = await page.textContent("#kpis .kpi .v");
   ok("대시보드 기준일 보관 중 = 실데이터 16건", kpi0 === "16건", kpi0);
+  ok("보관 목록 16개 꼬리표", (await page.$$eval("#storeList .shelf li", (e) => e.length)) === 16);
   await page.screenshot({ path: path.join(out, "03a_center_before.png") });
+  await (await page.$("#kpis")).screenshot({ path: path.join(out, "fig_kpi.png") });
   await page.fill("#nName", "무선 이어폰");
   await page.fill("#nPlace", "핸드볼 경기장 부근");
   await page.click("#nAdd");
@@ -74,7 +80,7 @@ const ok = (name, cond, detail = "") => { checks.push({ name, pass: !!cond, deta
   await page.click('[data-tab="report"]');
   for (const [lang, word] of [["en", "Lost something"], ["ja", "なくした"], ["zh", "遗失"]]) {
     await page.selectOption("#lang", lang);
-    ok(`다국어 ${lang}`, (await page.textContent("h1")).includes(word));
+    ok(`다국어 ${lang}`, (await page.textContent("#t-report")).includes(word));
   }
   await page.selectOption("#lang", "ja");
   ok("일본어 품목명 표시", (await page.textContent("#catChips")).includes("財布"));
@@ -83,16 +89,46 @@ const ok = (name, cond, detail = "") => { checks.push({ name, pass: !!cond, deta
   // 키보드만으로 권역 선택
   await page.focus('[data-zone="LAKE"]'); await page.keyboard.press("Enter");
   ok("키보드로 지도 권역 선택", await page.$eval('[data-zone="LAKE"]', (e) => e.classList.contains("on")));
+  await page.selectOption("#zoneSel", "PEACE");
+  ok("목록으로 권역 선택 시 지도도 동기화", await page.$eval('[data-zone="PEACE"]', (e) => e.classList.contains("on")));
   await page.selectOption("#lang", "en");
   await page.screenshot({ path: path.join(out, "06_english.png") });
   await page.selectOption("#lang", "ko");
+
+  // 기획서 그림 1: 신고 화면 (한국어, 지갑 시나리오 결과)
+  await page.evaluate(() => localStorage.clear()); await page.reload();
+  await page.click('[data-cat="WALLET"]'); await page.fill("#fText", "검정 반지갑"); await page.fill("#fDate", "2026-11-15");
+  await page.click('[data-zone="WILD"]'); await page.click("#submit");
+  await page.$eval("#tab-report .split", (e) => { e.style.maxHeight = "760px"; e.style.overflow = "hidden"; });
+  await (await page.$("#tab-report .split")).screenshot({ path: path.join(out, "fig_report.png") });
+  await page.$eval("#tab-report .split", (e) => { e.style.maxHeight = ""; e.style.overflow = ""; });
+
+  // 어두운 화면 토글
+  await page.click("#themeBtn");
+  ok("어두운 화면 전환", (await page.getAttribute("html", "data-theme")) === "dark");
+  const darkBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  ok("어두운 화면 배경 적용", darkBg !== "rgb(244, 241, 232)", darkBg);
+  await page.screenshot({ path: path.join(out, "08_dark.png") });
+  await page.click('[data-tab="center"]');
+  await page.screenshot({ path: path.join(out, "08b_dark_center.png") });
+  await page.click("#themeBtn");
+  await page.click('[data-tab="report"]');
 
   // 모바일 뷰
   const m = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
   await m.goto(url);
   await m.screenshot({ path: path.join(out, "07_mobile.png") });
-  const overflow = await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
-  ok("모바일 가로 넘침 없음", !overflow);
+  for (const tab of ["report", "inbox", "center", "prevent"]) {
+    await m.click(`[data-tab="${tab}"]`);
+    const ov = await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    ok(`모바일 가로 넘침 없음 (${tab})`, !ov);
+    if (tab === "center") await m.screenshot({ path: path.join(out, "07b_mobile_center.png"), fullPage: true });
+  }
+  await m.click('[data-tab="report"]');
+  const small = await m.evaluate(() => [...document.querySelectorAll("button, select, input, [role=button]")]
+    .filter((e) => e.offsetParent && !e.closest(".map")).map((e) => [e.id || e.dataset.tab || e.dataset.cat || e.tagName, Math.round(e.getBoundingClientRect().height)]).filter(([, h]) => h < 44));
+  ok("모바일 터치 영역 높이 44px 이상", small.length === 0, JSON.stringify(small));
+  ok("하단 탭 막대가 화면 아래 고정", await m.$eval("#nav", (e) => getComputedStyle(e).position === "fixed"));
 
   ok("콘솔 오류 없음", errors.length === 0, errors.join(" | "));
   fs.writeFileSync(path.join(root, "analysis", "e2e_result.json"), JSON.stringify({ when: new Date().toISOString(), checks }, null, 1));

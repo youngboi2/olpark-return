@@ -1,6 +1,11 @@
 {
- "when": "2026-11-27T04:37:43.189Z",
+ "when": "2026-11-27T05:04:44.862Z",
  "checks": [
+  {
+   "name": "품목 미선택 시 화면 안 오류 안내(alert 아님)",
+   "pass": true,
+   "detail": ""
+  },
   {
    "name": "신고 즉시 후보 제시",
    "pass": true,
@@ -8,6 +13,16 @@
   },
   {
    "name": "소유 확인 후 수령 안내·타임라인",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "Esc로 모달 닫힘",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "모달 닫으면 연 버튼으로 포커스 복귀",
    "pass": true,
    "detail": ""
   },
@@ -20,6 +35,11 @@
    "name": "대시보드 기준일 보관 중 = 실데이터 16건",
    "pass": true,
    "detail": "16건"
+  },
+  {
+   "name": "보관 목록 16개 꼬리표",
+   "pass": true,
+   "detail": ""
   },
   {
    "name": "신규 습득물 등록 → 대기 신고 자동 대조·알림",
@@ -72,7 +92,47 @@
    "detail": ""
   },
   {
-   "name": "모바일 가로 넘침 없음",
+   "name": "목록으로 권역 선택 시 지도도 동기화",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "어두운 화면 전환",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "어두운 화면 배경 적용",
+   "pass": true,
+   "detail": "rgb(21, 26, 23)"
+  },
+  {
+   "name": "모바일 가로 넘침 없음 (report)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "모바일 가로 넘침 없음 (inbox)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "모바일 가로 넘침 없음 (center)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "모바일 가로 넘침 없음 (prevent)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "모바일 터치 영역 높이 44px 이상",
+   "pass": true,
+   "detail": "[]"
+  },
+  {
+   "name": "하단 탭 막대가 화면 아래 고정",
    "pass": true,
    "detail": ""
   },

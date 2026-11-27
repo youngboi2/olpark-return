@@ -1,6 +1,12 @@
 /* 분실자 화면 4개 언어(한·영·일·중 간체). 안내센터 화면은 한국어 전용 */
 window.OLPARK_I18N = {
   ko: {
+    langLabel: "언어", zoneList: "목록에서 권역 고르기", themeDark: "어두운 화면", themeLight: "밝은 화면",
+    resEmptyH: "아직 신고하지 않았습니다", yourReport: "내 신고", noneH: "지금은 일치하는 습득물이 없습니다",
+    postNo: "글번호", newItem: "신규 등록", of100: "100점 만점", verifyNeed: "두 칸을 모두 적어 주세요. 실물과 대조하는 데 씁니다.",
+    centerSuffix: "안내센터", tel: "전화", resetDemo: "시연 기록 지우기",
+    noReportsNext: "분실 신고 화면에서 신고하면 진행 상황이 여기에 표시됩니다.", msgsH: "받은 알림",
+    noMsgs: "받은 알림이 없습니다.", noMsgsNext: "신고하거나 안내센터에 비슷한 습득물이 등록되면 알림이 여기에 쌓입니다.",
     tabReport: "분실 신고", tabInbox: "알림함",
     h1: "잃어버린 물건, 등록해 두면 먼저 알려드려요",
     lead: "게시판을 매번 확인하지 않아도 됩니다. 신고 즉시 보관 중인 습득물과 대조하고, 새 습득물이 등록되면 바로 알려드립니다.",
@@ -24,6 +30,12 @@ window.OLPARK_I18N = {
     myReports: "내 신고", noReports: "아직 신고 내역이 없습니다.", waiting: "대기 중", matched: "후보 있음",
   },
   en: {
+    langLabel: "Language", zoneList: "Choose an area from the list", themeDark: "Dark screen", themeLight: "Light screen",
+    resEmptyH: "No report yet", yourReport: "Your report", noneH: "No matching item right now",
+    postNo: "Post no.", newItem: "New", of100: "out of 100", verifyNeed: "Please fill in both fields. Staff use them to check the item.",
+    centerSuffix: "Info Center", tel: "Tel", resetDemo: "Clear demo records",
+    noReportsNext: "Reports you file on the first tab will show their progress here.", msgsH: "Messages",
+    noMsgs: "No messages yet.", noMsgsNext: "Messages appear here after you report, or when a similar item is logged.",
     tabReport: "Report Lost Item", tabInbox: "Notifications",
     h1: "Lost something in Olympic Park? Register it and we'll tell you first",
     lead: "No need to keep checking the notice board. We compare your report with items in storage right away, and notify you as soon as a new item is logged.",
@@ -47,6 +59,12 @@ window.OLPARK_I18N = {
     myReports: "My reports", noReports: "No reports yet.", waiting: "Waiting", matched: "Has matches",
   },
   ja: {
+    langLabel: "言語", zoneList: "リストからエリアを選ぶ", themeDark: "ダーク表示", themeLight: "ライト表示",
+    resEmptyH: "まだ届出がありません", yourReport: "届出内容", noneH: "今は一致する拾得物がありません",
+    postNo: "掲示番号", newItem: "新規", of100: "100点満点", verifyNeed: "両方の欄を入力してください。実物との照合に使います。",
+    centerSuffix: "案内センター", tel: "電話", resetDemo: "デモ記録を消去",
+    noReportsNext: "紛失届を出すと、ここに進捗が表示されます。", msgsH: "受信したお知らせ",
+    noMsgs: "お知らせはまだありません。", noMsgsNext: "届出後や似た拾得物が登録されると、ここに届きます。",
     tabReport: "紛失届", tabInbox: "お知らせ",
     h1: "なくした物を登録すれば、見つかり次第お知らせします",
     lead: "掲示板を何度も確認する必要はありません。届出と同時に保管中の拾得物と照合し、新しい拾得物が登録されるとすぐにお知らせします。",
@@ -70,6 +88,12 @@ window.OLPARK_I18N = {
     myReports: "自分の届出", noReports: "届出はまだありません。", waiting: "待機中", matched: "候補あり",
   },
   zh: {
+    langLabel: "语言", zoneList: "从列表选择区域", themeDark: "深色显示", themeLight: "浅色显示",
+    resEmptyH: "尚未登记", yourReport: "您的登记", noneH: "目前没有匹配的拾得物",
+    postNo: "编号", newItem: "新登记", of100: "满分100", verifyNeed: "请填写两栏，工作人员将用于核对实物。",
+    centerSuffix: "服务中心", tel: "电话", resetDemo: "清除演示记录",
+    noReportsNext: "在失物登记页面登记后，进度将显示在这里。", msgsH: "收到的通知",
+    noMsgs: "暂无通知。", noMsgsNext: "登记后或有类似拾得物登记时，通知会显示在这里。",
     tabReport: "失物登记", tabInbox: "通知",
     h1: "登记遗失物品，找到后第一时间通知您",
     lead: "无需反复查看公告栏。登记后立即与保管中的拾得物比对，有新拾得物登记时马上通知您。",

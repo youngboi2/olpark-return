@@ -30,11 +30,14 @@ const H2 = (s) => new Paragraph({ children: [run(s, { size: 22, bold: true })], 
 const O = (s, o = {}) => P("○ " + s, { indent: 300, hanging: 300, ...o });
 const D = (s, o = {}) => P("- " + s, { indent: 600, hanging: 200, ...o });
 const N = (s, o = {}) => P("※ " + s, { indent: 600, hanging: 260, size: 19, color: "4A524D", ...o });
-const IMG = (file, w, h, cap) => [
+// 높이는 PNG 실제 비율로 계산(화면 캡처가 바뀌어도 찌그러지지 않게). h는 최대 높이
+const IMG = (file, w, h, cap) => { const buf = fs.readFileSync(path.join(ROOT, file)); const pw = buf.readUInt32BE(16), ph = buf.readUInt32BE(20);
+  let W = w, H = Math.round((w * ph) / pw); if (H > h) { H = h; W = Math.round((h * pw) / ph); }
+  return [
   new Paragraph({ alignment: AlignmentType.CENTER, keepNext: true, spacing: { before: 80, after: 20 },
-    children: [new ImageRun({ type: "png", data: fs.readFileSync(path.join(ROOT, file)), transformation: { width: w, height: h } })] }),
+    children: [new ImageRun({ type: "png", data: buf, transformation: { width: W, height: H } })] }),
   P(cap, { align: AlignmentType.CENTER, size: 18, color: "4A524D", after: 100 }),
-];
+]; };
 const LINK = (url, label) => url ? run(url, { color: "0F6B4F", bold: true }) : run(label, { hl: HighlightColor.YELLOW, bold: true });
 
 // ---------- 표 도우미 ----------
@@ -121,10 +124,10 @@ const body = [
   D("② 소유 확인·수령 안내 : 특징 답변 → 보관 안내센터·연락처·운영시간 안내, 습득일·실제 이관일(11.18.)·안내 기준 만료일(12.15.) 타임라인 표시"),
   D("③ 대기 신고 → 안내센터 신규 습득물 등록 → 게시글 자동 생성, 대기 신고 자동 대조 후 알림함에 알림 도착"),
   D("④ 안내센터 대시보드, 분실 예보, 한국어·영어·일본어·중국어(간체) 전환"),
-  O("(검증) 위 시나리오 12개 항목 자동 점검(E2E) 전 항목 통과, 오류 0건 (2026.11.27.)"),
+  O("(검증) 위 시나리오와 키보드·모바일·어두운 화면 등 28개 항목 자동 점검(E2E) 전 항목 통과, 오류 0건 (2026.11.27.)"),
   O("(본사업) 기관 홈페이지 유실물센터 메뉴 연계 탑재, 현장 QR 안내, 안내센터 2개소 3개월 시범 운영"),
-  ...IMG("analysis/screens/fig_report.png", 500, 355, "[그림 1] 분실 신고 즉시 보관 중 습득물과 대조해 후보와 일치 근거를 제시하는 화면 (프로토타입)"),
-  ...IMG("analysis/screens/fig_kpi.png", 600, 82, "[그림 2] 안내센터 대시보드 지표 — 게시판 실데이터 분석 결과 (프로토타입)"),
+  ...IMG("analysis/screens/fig_report.png", 520, 360, "[그림 1] 분실 신고 즉시 보관 중 습득물과 대조해 후보와 일치 근거를 제시하는 화면 (프로토타입)"),
+  ...IMG("analysis/screens/fig_kpi.png", 600, 90, "[그림 2] 안내센터 대시보드 지표 — 게시판 실데이터 분석 결과 (프로토타입)"),
 
   H1("2. 활용사례의 독창성"),
   H2("2-1. 활용 공공데이터"),
