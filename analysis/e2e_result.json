@@ -1,0 +1,85 @@
+{
+ "when": "2026-11-27T04:35:02.961Z",
+ "checks": [
+  {
+   "name": "신고 즉시 후보 제시",
+   "pass": true,
+   "detail": "1순위=지갑"
+  },
+  {
+   "name": "소유 확인 후 수령 안내·타임라인",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "후보 없을 때 대기 신고 등록",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "대시보드 기준일 보관 중 = 실데이터 16건",
+   "pass": true,
+   "detail": "16건"
+  },
+  {
+   "name": "신규 습득물 등록 → 대기 신고 자동 대조·알림",
+   "pass": true,
+   "detail": "등록 완료 · 대기 신고 2건 대조 → 알림 1건 발송(모의)"
+  },
+  {
+   "name": "게시글 자동 생성",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "알림함 메시지 누적",
+   "pass": true,
+   "detail": "4건"
+  },
+  {
+   "name": "행사 연동 예보 문안 생성",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "다국어 en",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "다국어 ja",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "다국어 zh",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "일본어 품목명 표시",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "언어 전환 시 결과 패널도 전환",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "키보드로 지도 권역 선택",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "모바일 가로 넘침 없음",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "콘솔 오류 없음",
+   "pass": true,
+   "detail": ""
+  }
+ ]
+}

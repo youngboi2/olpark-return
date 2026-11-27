@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>올팍 리턴(OLPARK RETURN) · 공원 유실물 양방향 회수 서비스 프로토타입</title>
+<meta name="description" content="2026년도 공공데이터 활용 경진대회 출품 프로토타입. 올림픽공원 유실물 정보(공공데이터 15038496) 기반 분실 신고-습득물 자동 매칭·보관 기한 추적 서비스.">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="banner"><b>공모전 출품 프로토타입</b> · 올림픽공원 유실물센터 공개 게시판 실데이터 <span id="metaN"></span>건 기반 · 알림 발송·안내센터 계정은 시연용 모의 기능 · 개인 제작물로 기관 공식 서비스가 아님</div>
+<header>
+  <div class="hwrap">
+    <div class="logo">올팍 리턴 <small>OLPARK RETURN</small></div>
+    <nav id="nav">
+      <button data-tab="report" class="on" data-i18n="tabReport">분실 신고</button>
+      <button data-tab="inbox" data-i18n="tabInbox">알림함</button>
+      <button data-tab="center">안내센터</button>
+      <button data-tab="prevent">분실 예보</button>
+    </nav>
+    <div class="tools">
+      <label for="lang">🌐</label>
+      <select id="lang"><option value="ko">한국어</option><option value="en">English</option><option value="ja">日本語</option><option value="zh">简体中文</option></select>
+      <label for="asof" title="시연용: 이 날짜를 '오늘'로 가정">시연 기준일</label>
+      <input type="date" id="asof">
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- 1. 분실 신고 -->
+  <section id="tab-report">
+    <h1 data-i18n="h1">잃어버린 물건, 등록해 두면 먼저 알려드려요</h1>
+    <p class="lead" data-i18n="lead">게시판을 매번 확인하지 않아도 됩니다. 신고 즉시 보관 중인 습득물과 대조하고, 새 습득물이 등록되면 바로 알려드립니다.</p>
+    <div class="grid g2">
+      <div class="card">
+        <div class="field"><label data-i18n="fCat">무엇을 잃어버리셨나요?</label><div class="chips" id="catChips"></div></div>
+        <div class="field"><label for="fText" data-i18n="fText">품명·특징 (선택)</label><input id="fText" data-i18n-ph="fTextPh" placeholder="예: 검정 카드지갑, 에어팟 프로"></div>
+        <div class="field"><label for="fDate" data-i18n="fDate">잃어버린 날짜</label><input type="date" id="fDate"></div>
+        <div class="field"><label data-i18n="fZone">어디쯤에서 잃어버리셨나요? (지도에서 선택)</label>
+          <svg class="map" id="map" viewBox="0 0 100 62" role="img" aria-label="올림픽공원 권역 개략도"></svg>
+          <div class="row" style="margin-top:6px;justify-content:space-between"><span class="hint" id="zoneLabel" data-i18n="zoneNone">선택 안 함(모름)</span><button class="btn small ghost" id="zoneClear" data-i18n="zoneUnknown">잘 모르겠어요</button></div>
+          <div class="hint" data-i18n="mapNote">※ 개략도(실제 축척 아님). 권역 구분은 시범 운영 시 안내센터와 협의해 확정</div>
+        </div>
+        <div class="field"><label for="fContact" data-i18n="fContact">알림 받을 연락처</label><input id="fContact" data-i18n-ph="fContactPh" placeholder="휴대전화 또는 이메일 (시연용, 저장 안 함)"></div>
+        <button class="btn" id="submit" data-i18n="submit">신고하고 후보 확인하기</button>
+        <p class="hint" data-i18n="privacy">수집 항목은 연락처와 분실 정보로 한정하며, 반환 완료 또는 신고 후 30일 경과 시 파기합니다.</p>
+      </div>
+      <div class="card" id="results">
+        <h2 data-i18n="resTitle">매칭 후보</h2>
+        <div class="empty" data-i18n="resEmpty">왼쪽에서 신고하면 보관 중인 습득물과 즉시 대조합니다.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 알림함 -->
+  <section id="tab-inbox" class="hidden">
+    <h1 data-i18n="inboxH">알림함</h1>
+    <p class="lead" data-i18n="inboxLead">내 신고 건의 매칭·보관 만료·경찰 이관 알림이 여기에 쌓입니다. (실서비스에서는 문자·알림톡·이메일로 발송)</p>
+    <div class="grid g2"><div class="card" id="myReports"></div><div class="card" id="smsBox"></div></div>
+  </section>
+
+  <!-- 3. 안내센터 -->
+  <section id="tab-center" class="hidden">
+    <h1>안내센터 운영 대시보드</h1>
+    <p class="lead">평화의 광장·만남의 광장 두 안내센터의 습득물을 한 화면에서 관리합니다. 실제 게시판 데이터(2025.1.~2026.11.) 기준.</p>
+    <div class="grid g4" id="kpis"></div>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card"><h2>습득물 등록 → 게시글 자동 생성 · 대기 신고 자동 대조</h2>
+        <div class="grid g2" style="gap:10px">
+          <div class="field"><label>품명</label><input id="nName" placeholder="예: 카드지갑"></div>
+          <div class="field"><label>습득장소</label><input id="nPlace" placeholder="예: 곰말다리 부근"></div>
+          <div class="field"><label>접수일자</label><input type="date" id="nDate"></div>
+          <div class="field"><label>보관 안내센터</label><select id="nCenter"><option>평화의 광장</option><option>만남의 광장</option></select></div>
+        </div>
+        <div class="field"><label>특징(내부 기록용, 비공개)</label><input id="nSecret" placeholder="예: 검정 가죽, 신용카드 2장 — 소유 확인 질문의 정답으로만 사용"></div>
+        <div class="row"><button class="btn" id="nAdd">등록</button><span class="hint" id="nMsg"></span></div>
+        <pre class="post" id="postOut" style="margin-top:12px">등록하면 기존 게시판 양식의 공고문이 자동 생성됩니다.</pre>
+      </div>
+      <div class="card"><h2>이관 임박·보관 중 목록</h2><div id="storeList"></div></div>
+    </div>
+    <div class="grid g3" style="margin-top:16px">
+      <div class="card"><h2>품목군 분포</h2><div id="catDist"></div></div>
+      <div class="card"><h2>권역 분포 <span class="hint">(습득장소 102종 표기 → 12권역 정규화)</span></h2><div id="zoneDist"></div></div>
+      <div class="card"><h2>보관일수별 반환율</h2><div id="dwell"></div><p class="hint">습득일부터 경찰 이관일까지 실제로 보관된 기간별 반환(연락 포함) 비율. 보관 기간이 짧을수록 반환율이 낮음.</p></div>
+    </div>
+  </section>
+
+  <!-- 4. 분실 예보 -->
+  <section id="tab-prevent" class="hidden">
+    <h1>분실 위험 예보</h1>
+    <p class="lead">습득 이력(요일·권역)과 행사 일정(공연·대관정보)을 결합해 현장 안내물·방송 문안과 인력 배치를 제안합니다.</p>
+    <div class="grid g2">
+      <div class="card"><h2>권역별 습득 밀도 <span class="hint">(2025.1.~2026.11. 실데이터)</span></h2><svg class="map" id="heat" viewBox="0 0 100 62"></svg>
+        <div style="margin-top:12px"><h2>요일별 접수 건수</h2><div id="wdDist"></div><p class="hint">월요일 접수가 많은 것은 주말 습득분이 월요일에 일괄 접수되기 때문으로 추정 → 주말 신고 창구 필요성의 근거.</p></div>
+      </div>
+      <div class="card"><h2>행사 연동 예보 문안 생성</h2>
+        <div class="note" style="margin-bottom:12px">실서비스는 공연정보(3037877)·대관정보(15015212) API로 행사를 자동 수집합니다. 프로토타입은 API 서비스키 발급 전 단계여서 행사 정보를 직접 입력해 시연합니다.</div>
+        <div class="field"><label>행사명</label><input id="eName" value="KSPO DOME 콘서트"></div>
+        <div class="grid g2" style="gap:10px">
+          <div class="field"><label>행사 권역</label><select id="eZone"></select></div>
+          <div class="field"><label>종료 예정 시각</label><input type="time" id="eEnd" value="21:30"></div>
+        </div>
+        <button class="btn" id="eGen">예보 생성</button>
+        <div id="eOut" style="margin-top:14px"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="modal"><div class="card" id="modalBody"></div></div>
+<footer>
+  데이터 출처: 한국체육산업개발(주) 올림픽공원 유실물센터 게시판(공공데이터포털 15038496 동일 원천), 수집일 <span id="metaDate"></span> ·
+  이관 이후 조회: <a href="https://www.lost112.go.kr" target="_blank" rel="noopener">경찰청 유실물 통합포털(LOST112)</a> ·
+  2026년도 공공데이터 활용 경진대회 출품작
+</footer>
+
+<script src="data/items.js"></script>
+<script src="js/dict.js"></script>
+<script src="js/matcher.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
