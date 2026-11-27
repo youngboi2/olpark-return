@@ -38,7 +38,7 @@
 python3 tools/collect_board.py --since 2025-01-01 --out data   # 데이터 갱신(게시판 약 170회 요청, 0.8초 간격)
 node tools/simulate.js 20            # 기본: Top-1 93.6%, Top-3 99.9%
 node tools/simulate.js 20 --stress   # 전체 158건 비교: Top-1 89.0%, Top-3 98.2%
-NODE_PATH=<playwright 설치 경로>/node_modules node tools/e2e.js   # 시연 시나리오·접근성·모바일 28개 항목 PASS
+NODE_PATH=<playwright 설치 경로>/node_modules node tools/e2e.js   # 시연 시나리오·접근성·모바일 30개 항목 PASS
 node tools/verify_claims.js          # 기획서 수치 36개를 원데이터로 재계산해 대조
 ```
 

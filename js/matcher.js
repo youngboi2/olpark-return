@@ -28,21 +28,21 @@
     const ic = DICT.catOf(item.name);
     const rc = report.cat ? DICT.catById(report.cat) : DICT.catOf(report.text || "");
     let s1 = 0;
-    if (rc && ic.id === rc.id) { s1 += 35; reasons.push({ k: "cat", pts: 35, ko: `품목군 일치(${ic.ko})`, en: `Same category (${ic.en})` }); }
+    if (rc && ic.id === rc.id) { s1 += 35; reasons.push({ k: "cat", pts: 35, ko: `같은 종류예요 (${ic.ko})`, en: `Same category (${ic.en})` }); }
     const sim = report.text ? dice(report.text, item.name) : 0;
-    if (sim > 0) { const p = Math.round(sim * 10); s1 += p; if (p) reasons.push({ k: "name", pts: p, ko: `품명 유사도 ${Math.round(sim * 100)}%`, en: `Name similarity ${Math.round(sim * 100)}%` }); }
+    if (sim > 0) { const p = Math.round(sim * 10); s1 += p; if (p) reasons.push({ k: "name", pts: p, ko: `이름이 ${Math.round(sim * 100)}% 비슷해요`, en: `Name similarity ${Math.round(sim * 100)}%` }); }
     // 2) 장소
     const iz = DICT.zoneOf(item.place);
     let s2 = 0;
-    if (!report.zone || report.zone === "UNKNOWN" || iz.id === "UNKNOWN") { s2 = 12; reasons.push({ k: "zone", pts: 12, ko: "장소 정보 부족(부분 점수)", en: "Location unclear (partial)" }); }
-    else if (iz.id === report.zone) { s2 = 30; reasons.push({ k: "zone", pts: 30, ko: `권역 일치(${iz.ko})`, en: `Same zone (${iz.en})` }); }
-    else if ((DICT.zoneById(report.zone).adj || []).includes(iz.id)) { s2 = 18; reasons.push({ k: "zone", pts: 18, ko: `인접 권역(${iz.ko})`, en: `Adjacent zone (${iz.en})` }); }
+    if (!report.zone || report.zone === "UNKNOWN" || iz.id === "UNKNOWN") { s2 = 12; reasons.push({ k: "zone", pts: 12, ko: "장소를 몰라서 일부만 반영했어요", en: "Location unclear (partial)" }); }
+    else if (iz.id === report.zone) { s2 = 30; reasons.push({ k: "zone", pts: 30, ko: `같은 곳에서 주웠어요 (${iz.ko})`, en: `Same zone (${iz.en})` }); }
+    else if ((DICT.zoneById(report.zone).adj || []).includes(iz.id)) { s2 = 18; reasons.push({ k: "zone", pts: 18, ko: `바로 옆에서 주웠어요 (${iz.ko})`, en: `Adjacent zone (${iz.en})` }); }
     // 3) 시점: 습득 접수일 - 분실일
     let s3 = 0;
     if (report.lostDate) {
       const d = Math.round((toDate(item.date) - toDate(report.lostDate)) / DAY);
       if (d >= 0 && d <= 1) s3 = 25; else if (d <= 3 && d > 1) s3 = 18; else if (d <= 7 && d > 3) s3 = 10; else if (d === -1) s3 = 12;
-      if (s3) reasons.push({ k: "time", pts: s3, ko: `분실 ${d >= 0 ? d + "일 후" : "1일 전"} 접수`, en: `Logged ${d >= 0 ? d + " day(s) after" : "1 day before"} loss` });
+      if (s3) reasons.push({ k: "time", pts: s3, ko: d === 0 ? "잃어버린 날 바로 접수됐어요" : d > 0 ? `잃어버리고 ${d}일 뒤 접수됐어요` : "잃어버리기 하루 전 접수됐어요", en: `Logged ${d >= 0 ? d + " day(s) after" : "1 day before"} loss` });
     }
     return { item, score: s1 + s2 + s3, catMatch: !!(rc && ic.id === rc.id), sim, reasons, zone: iz, cat: ic };
   }

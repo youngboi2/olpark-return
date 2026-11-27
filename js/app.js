@@ -10,8 +10,8 @@
   // 오류 상태: 데이터·스크립트 파일이 빠진 채로 열렸을 때
   if (!DATA || !D || !M || !I18N) {
     $("#loading").remove(); main.removeAttribute("aria-busy");
-    main.insertAdjacentHTML("afterbegin", `<div class="state-error" role="alert"><strong>습득물 데이터를 불러오지 못했습니다.</strong><br>
-      <code>data/items.js</code> 또는 <code>js/</code> 폴더의 파일이 없습니다. 폴더 전체를 내려받아 <code>index.html</code>을 다시 열거나, 시연 주소에서 확인해 주세요.</div>`);
+    main.insertAdjacentHTML("afterbegin", `<div class="state-error" role="alert"><strong>보관함 정보를 불러오지 못했어요.</strong><br>
+      <code>data/items.js</code>나 <code>js/</code> 폴더 파일이 빠져 있어요. 폴더째 내려받아 <code>index.html</code>을 다시 열거나 시연 주소에서 열어 주세요.</div>`);
     return;
   }
 
@@ -47,6 +47,25 @@
   const statusAt = (i, asof = state.asof) => (i.transfer && i.transfer <= asof ? (i.status === "returned" || i.status === "contacted" ? i.status : "transferred") : "stored");
 
   /* ---------- 공통 ---------- */
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const wait = (ms) => new Promise((r) => setTimeout(r, calm() ? 0 : ms));
+  // 토스트: 결과를 짧게 알려주고 3초 뒤 사라짐
+  function toast(msg) {
+    const host = $("#toastHost"); host.innerHTML = "";
+    const el = document.createElement("div"); el.className = "toast";
+    el.innerHTML = `<span>${esc(msg)}</span><button type="button">${t("close")}</button>`;
+    const bye = () => { el.classList.add("out"); setTimeout(() => el.remove(), calm() ? 0 : 200); };
+    el.querySelector("button").onclick = bye; host.appendChild(el); setTimeout(bye, 3200);
+  }
+  // 점수가 0부터 올라감: 대조가 실제로 일어났다는 신호
+  function countUp(root) {
+    root.querySelectorAll("[data-to]").forEach((el) => {
+      const to = +el.dataset.to; if (calm()) { el.textContent = to; return; }
+      const t0 = performance.now(), dur = 650;
+      const step = (now) => { const k = Math.min(1, (now - t0) / dur); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    });
+  }
   function applyTheme(v) {
     document.documentElement.dataset.theme = v;
     const b = $("#themeBtn"); b.setAttribute("aria-pressed", String(v === "dark"));
@@ -142,12 +161,12 @@
   // 보관 꼬리표: 꼬리에 실제 게시판 글번호와 접수일
   const stub = (i) => `<div class="stub">${i.post ? `${t("postNo")}<b>${i.post}</b>` : `<b>${t("newItem")}</b>`}${t("found_on")}<br>${fmtS(i.date)}</div>`;
 
-  function candCard(r, rid) {
+  function candCard(r, rid, k = 0) {
     const i = r.item, st = statusAt(i);
-    return `<article class="tagcard">${stub(i)}
+    return `<article class="tagcard enter" style="animation-delay:${k * 90}ms">${stub(i)}
       <div class="tagbody">
         <div class="tagtop"><div><span class="tagname">${esc(i.name)}</span> <span class="st ${st}">${t(st)}</span></div>
-          <div class="score"><b>${r.score}</b><small>${t("of100")}</small></div></div>
+          <div class="score"><b data-to="${r.score}">${r.score}</b><small>${t("of100")}</small></div></div>
         <p class="meta">${t("place")} ${esc(i.place)} · ${t("center")} ${esc(i.center)}</p>
         <dl class="why">${r.reasons.map((x) => `<dt>${esc(rText(x))}</dt><dd>+${x.pts}</dd>`).join("")}</dl>
         <button type="button" class="btn small" data-claim="${esc(i.id)}" data-rid="${rid}">${t("mine")}</button>
@@ -156,26 +175,36 @@
 
   function runMatch(rep) { return M.match(rep, inStorage()); }
 
-  $("#reportForm").addEventListener("submit", (e) => {
+  $("#reportForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (!state.cat) { $("#catErr").textContent = t("needCat"); $("#catChips .opt").focus(); return; }
+    if (!state.cat) { $("#catErr").textContent = ""; requestAnimationFrame(() => ($("#catErr").textContent = t("needCat"))); $("#catChips .opt").focus(); return; }
+    const btn = $("#submit"); if (btn.getAttribute("aria-busy") === "true") return;
     const rep = { id: "R" + Date.now().toString(36), cat: state.cat, text: $("#fText").value.trim(), zone: state.zone, lostDate: $("#fDate").value || state.asof, created: state.asof, lang: state.lang };
     const res = runMatch(rep);
     state.reports.unshift(rep); store.set("reports", state.reports);
     pushMsg(rep.id, state.asof, res.length
-      ? `[올팍 리턴] 신고가 접수되었습니다. 보관 중인 습득물 중 후보 ${res.length}건이 있습니다. 앱에서 소유 확인 후 수령 안내를 받으세요.`
-      : `[올팍 리턴] 신고가 접수되었습니다. 현재 일치 후보는 없으며, 새 습득물이 등록되면 즉시 알려드립니다.`);
-    renderResults(rep, res);
+      ? `[올팍 리턴] 신고를 접수했어요. 지금 보관 중인 물건 중에 비슷한 게 ${res.length}개 있어요. 앱에서 본인 물건인지 확인해 보세요.`
+      : `[올팍 리턴] 신고를 접수했어요. 아직 비슷한 물건은 없어요. 들어오면 바로 알려드릴게요.`);
+    // 로딩 상태: 버튼 문구가 바뀌고 꼬리표 자리가 잠깐 보임
+    btn.setAttribute("aria-busy", "true"); btn.innerHTML = `<span class="spin" aria-hidden="true"></span>${t("searching")}`;
+    $("#results").setAttribute("aria-busy", "true");
+    $("#results").innerHTML = `<h3>${t("resTitle")}</h3><p class="hint">${t("searching")}</p><div class="ghostcard"></div><div class="ghostcard"></div>`;
+    await wait(520);
+    btn.removeAttribute("aria-busy"); btn.textContent = t("submit");
+    renderResults(rep, res, true);
+    $("#results").removeAttribute("aria-busy");
+    toast(res.length ? t("toastFound", res.length) : t("toastNone"));
     if (window.innerWidth < 860) $("#results").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   });
 
-  function renderResults(rep, res) {
+  function renderResults(rep, res, fresh) {
     state.last = { rep, res };
     const c = D.catById(rep.cat);
     $("#results").innerHTML = `<h3>${t("resTitle")}</h3>
       <p class="hint">${t("yourReport")}: ${esc(cName(c))}${rep.text ? " · " + esc(rep.text) : ""} · ${fmt(rep.lostDate)} · ${esc(rep.zone === "UNKNOWN" ? t("zoneNone") : zName(D.zoneById(rep.zone)))}</p>
-      ${res.length ? `<p><strong>${t("found", res.length)}</strong></p>` + res.map((r) => candCard(r, rep.id)).join("")
+      ${res.length ? `<p><strong>${t("found", res.length)}</strong></p>` + res.map((r, k) => candCard(r, rep.id, k)).join("")
         : `<div class="empty"><strong>${t("noneH")}</strong>${t("none")}</div>`}`;
+    if (fresh) countUp($("#results")); else $$("#results .enter").forEach((el) => el.classList.remove("enter"));
   }
   $("#results").addEventListener("click", (e) => { const b = e.target.closest("[data-claim]"); if (b) openClaim(b.dataset.claim, b.dataset.rid); });
 
@@ -188,7 +217,7 @@
       <div class="row"><button type="button" class="btn" id="qSend">${t("verifyBtn")}</button><button type="button" class="btn ghost" data-close>${t("cancel")}</button></div>`);
     $("#qSend").onclick = () => {
       if (!$("#q1").value.trim() || !$("#q2").value.trim()) { $("#qErr").textContent = t("verifyNeed"); ($("#q1").value.trim() ? $("#q2") : $("#q1")).focus(); return; }
-      pushMsg(rid, state.asof, `[올팍 리턴] '${i.name}' 소유 확인 요청이 ${i.center} 안내센터로 전달되었습니다. 실물 대조 후 수령 가능 여부를 안내드립니다.`);
+      pushMsg(rid, state.asof, `[올팍 리턴] '${i.name}' 확인 요청을 ${i.center} 안내센터에 보냈어요. 실물과 맞춰보고 찾으러 오셔도 되는지 알려드릴게요.`);
       modal(pickupHtml(i));
     };
   }
@@ -239,10 +268,10 @@
     const risk = it.filter((i) => D.catOf(i.name).risk).length;
     const now = inStorage();
     $("#kpis").innerHTML = [
-      [`${now.length}건`, "기준일 보관 중", `두 안내센터 합산 · ${fmt(state.asof)}`],
-      [`${pct(ret, n)}%`, "게시판 반환 표시율", `반환 ${ret}건 / 등록 ${n}건 (연락완료 포함 ${pct(ret + con, n)}%)`],
-      [`${med}일`, "실제 보관기간 중앙값", `안내 기준 1개월 · 14일 이내 이관 ${within14}%`],
-      [`${pct(risk, n)}%`, "지갑·휴대폰·신분증·키", "명의도용·부정결제 등 2차 피해 우려 품목"],
+      [`${now.length}건`, "지금 보관 중", `두 안내센터 합산 · ${fmt(state.asof)} 기준`],
+      [`${pct(ret, n)}%`, "주인에게 돌려준 비율", `${n}건 중 ${ret}건 (연락 닿은 것까지 ${pct(ret + con, n)}%)`],
+      [`${med}일`, "실제로 보관한 기간(중앙값)", `안내는 1개월 · 14일 안에 넘긴 게 ${within14}%`],
+      [`${pct(risk, n)}%`, "지갑·휴대폰·신분증·키", "잃어버리면 명의도용 같은 2차 피해가 걱정되는 물건"],
     ].map(([v, l, s]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
 
     const cc = {}; it.forEach((i) => { const c = D.catOf(i.name).ko; cc[c] = (cc[c] || 0) + 1; });
@@ -262,21 +291,21 @@
       const waiting = state.reports.filter((r) => M.match(r, [i], { top: 1 }).length).length;
       const real = i.transfer ? Math.round((toD(i.transfer) - toD(state.asof)) / DAY) : null;
       const dday = (v) => `<b class="dday${v <= 7 ? " urgent" : ""}">D-${Math.max(v, 0)}</b>`;
-      return `<li><div class="stub"><b>${i.post || "신규"}</b>${fmtS(i.date)}</div><div class="what"><strong>${esc(i.name)}</strong>${waiting ? ` <span class="st stored">대기 신고 ${waiting}</span>` : ""}
+      return `<li class="${i.id === state.freshId ? "fresh" : ""}"><div class="stub"><b>${i.post || "신규"}</b>${fmtS(i.date)}</div><div class="what"><strong>${esc(i.name)}</strong>${waiting ? ` <span class="st stored">찾는 사람 ${waiting}명</span>` : ""}
           <div class="hint">${esc(i.place)} · ${esc(i.center)}</div></div>
-        <div class="when"><span>실제 이관 ${real == null ? "<b>미정</b>" : dday(real)}</span><span class="hint">안내 기준 ${dday(left)}</span></div></li>`;
+        <div class="when"><span>경찰 이관 ${real == null ? "<b>미정</b>" : dday(real)}</span><span class="hint">안내 기한 ${dday(left)}</span></div></li>`;
     });
     $("#storeList").innerHTML = rows.length
-      ? `<p class="hint" style="margin-top:-6px">꼬리표 번호 = 게시판 글번호 · 아래 날짜 = 접수일</p><ul class="shelf">${rows.join("")}</ul><p class="hint">안내 기준 = 습득일+1개월. 실제 이관 = 게시판 이관 공지일(일괄 이관). 두 날짜가 크게 다를 수 있어, 실서비스는 이관 예정일 기준으로 신고자에게 사전 알림(D-7·D-3·D-1)을 보냅니다. D-7 이하는 경고색.</p>`
-      : `<div class="empty"><strong>기준일에 보관 중인 물품이 없습니다.</strong>상단의 시연 기준일을 바꾸거나 오른쪽에서 습득물을 등록하면 여기에 나타납니다.</div>`;
+      ? `<p class="hint" style="margin-top:-6px">꼬리표 번호는 게시판 글번호, 아래 날짜는 접수일이에요</p><ul class="shelf">${rows.join("")}</ul><p class="hint">안내 기한은 주운 날부터 1개월, 경찰 이관은 게시판 이관 공지일(한꺼번에 넘김)이에요. 두 날짜가 꽤 달라서, 실제 서비스는 이관일 기준으로 D-7·D-3·D-1에 미리 알려드려요. 7일 안으로 남으면 빨간색으로 보여요.</p>`
+      : `<div class="empty"><strong>이 날짜에 보관 중인 물건이 없어요</strong>위에서 시연 기준일을 바꾸거나, 주운 물건을 등록하면 여기에 보여요.</div>`;
   }
 
   $("#newForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const name = $("#nName").value.trim(), place = $("#nPlace").value.trim(), date = $("#nDate").value || state.asof, center = $("#nCenter").value;
-    if (!name || !place) { $("#nMsg").textContent = "품명과 습득장소를 입력하세요."; (name ? $("#nPlace") : $("#nName")).focus(); return; }
+    if (!name || !place) { $("#nMsg").textContent = "물건 이름과 주운 곳을 적어주세요."; (name ? $("#nPlace") : $("#nName")).focus(); return; }
     const item = { id: "NEW-" + Date.now().toString(36), date, name, qty: "1", place, center, desc: "색상, 특징, 내용물 등으로 확인 가능", note: "", transfer: null, status: "stored" };
-    state.extra.push(item); store.set("extra", state.extra);
+    state.extra.push(item); store.set("extra", state.extra); state.freshId = item.id;
     const z = D.zoneOf(place), c = D.catOf(name);
     const d = toD(state.asof);
     $("#postOut").textContent =
@@ -293,9 +322,10 @@ ${d.getFullYear()} 년 ${d.getMonth() + 1} 월 ${d.getDate()} 일 게시
 [자동 분류] 품목군: ${c.ko} · 권역: ${z.ko}`;
     // 대기 신고 자동 대조 → 알림
     let hit = 0;
-    state.reports.forEach((r) => { const m = M.match(r, [item], { top: 1 }); if (m.length) { hit++; pushMsg(r.id, state.asof, `[올팍 리턴] 신고하신 물품과 비슷한 습득물이 방금 등록되었습니다: ${name} (${place}, ${center} 안내센터). 일치 점수 ${m[0].score}점. 앱에서 소유 확인을 진행해 주세요.`); } });
-    $("#nMsg").textContent = `등록 완료 · 대기 신고 ${state.reports.length}건 대조 → 알림 ${hit}건 발송(모의)`;
+    state.reports.forEach((r) => { const m = M.match(r, [item], { top: 1 }); if (m.length) { hit++; pushMsg(r.id, state.asof, `[올팍 리턴] 찾던 물건과 비슷한 게 방금 들어왔어요. ${name} (${place}, ${center} 안내센터 보관), 일치 점수 ${m[0].score}점이에요. 앱에서 본인 물건인지 확인해 보세요.`); } });
+    $("#nMsg").textContent = `등록했어요. 기다리던 신고 ${state.reports.length}건과 맞춰보고 알림 ${hit}건을 보냈어요 (시연).`;
     renderCenter();
+    toast(hit ? `비슷한 물건을 찾던 ${hit}명에게 알림을 보냈어요` : "등록했어요. 공고문도 만들었어요");
   });
 
   /* ---------- 4. 분실 예보 ---------- */
@@ -307,8 +337,12 @@ ${d.getFullYear()} 년 ${d.getMonth() + 1} 월 ${d.getDate()} 일 게시
     $$("#wdDist .hbar").forEach((r) => (r.style.gridTemplateColumns = "30px 1fr 48px"));
     if (!$("#eZone").options.length) $("#eZone").innerHTML = D.ZONES.map((z) => `<option value="${z.id}" ${z.id === "ARENA" ? "selected" : ""}>${esc(z.ko)}</option>`).join("");
   }
-  $("#eForm").addEventListener("submit", (e) => {
+  $("#eForm").addEventListener("submit", async (e) => {
     e.preventDefault();
+    const btn = $("#eGen"); if (btn.getAttribute("aria-busy") === "true") return;
+    btn.setAttribute("aria-busy", "true"); btn.innerHTML = `<span class="spin" aria-hidden="true"></span>예보 만드는 중이에요`;
+    await wait(420);
+    btn.removeAttribute("aria-busy"); btn.textContent = "예보 만들기";
     const z = D.zoneById($("#eZone").value), name = $("#eName").value.trim() || "행사", end = $("#eEnd").value || "21:30";
     const [h, m] = end.split(":").map(Number), mm = (x) => { const v = ((h * 60 + m + x) % 1440 + 1440) % 1440; return `${String(Math.floor(v / 60)).padStart(2, "0")}:${String(v % 60).padStart(2, "0")}`; };
     const near = [z.id, ...(z.adj || [])];
@@ -317,13 +351,14 @@ ${d.getFullYear()} 년 ${d.getMonth() + 1} 월 ${d.getDate()} 일 게시
     const top = Object.entries(cc).sort((a, b) => b[1] - a[1]).slice(0, 3);
     const spots = [...new Set(local.map((i) => i.place).filter((p) => /화장실|주차장|벤치|계단|놀이터/.test(p)))].slice(0, 4);
     $("#eOut").innerHTML = `
-      <div class="note"><b>위험 시간대</b> <span class="num">${mm(-30)} ~ ${mm(60)}</span> (종료 전 30분 ~ 종료 후 60분. 가설 1이며 시범 운영 데이터로 보정)<br>
-      <b>집중 권역</b> ${esc(z.ko)} 및 인접 ${near.length - 1}개 권역 · 과거 습득 ${local.length}건<br>
-      <b>주요 품목</b> ${top.map(([k, v]) => `${esc(k)} ${v}건`).join(", ") || "기록 없음"}<br>
-      <b>순찰·안내 지점</b> ${spots.map(esc).join(", ") || "출구·화장실·주차장 동선"}</div>
+      <div class="note"><b>조심할 시간</b> <span class="num">${mm(-30)} ~ ${mm(60)}</span> (끝나기 30분 전부터 끝난 뒤 60분까지. 가설이라 시범 운영 데이터로 맞춰갈 거예요)<br>
+      <b>살펴볼 곳</b> ${esc(z.ko)}과 바로 옆 ${near.length - 1}개 권역 · 지난 기록 ${local.length}건<br>
+      <b>많이 잃어버린 물건</b> ${top.map(([k, v]) => `${esc(k)} ${v}건`).join(", ") || "기록 없음"}<br>
+      <b>둘러볼 지점</b> ${spots.map(esc).join(", ") || "출구·화장실·주차장 가는 길"}</div>
       <h4>현장 방송 문안</h4>
-      <div class="sms">[국문] ${esc(name)} 관람객 여러분, 퇴장 전 좌석 주변과 화장실에서 ${esc(top[0]?.[0] || "소지품")} 등 소지품을 한 번 더 확인해 주십시오. 분실 시 '올팍 리턴'에서 24시간 신고하시면 습득 즉시 알려드립니다.</div>
+      <div class="sms">[국문] ${esc(name)} 관람객 여러분, 나가시기 전에 좌석 주변과 화장실에 ${esc(top[0]?.[0] || "소지품")} 같은 물건을 두고 가지 않았는지 한 번만 더 확인해 주세요. 혹시 잃어버리셨다면 '올팍 리턴'에서 언제든 신고해 주세요. 찾는 대로 바로 알려드릴게요.</div>
       <div class="sms">[English] Before leaving ${esc(name)}, please check your belongings around your seat and restrooms. If you lose something, report it 24/7 on OLPARK RETURN and we'll notify you as soon as it is found.</div>`;
+    $("#eOut").querySelectorAll(".note, h4, .sms").forEach((el, k) => { el.classList.add("pop-in"); el.style.animationDelay = `${k * 70}ms`; });
   });
 
   /* ---------- 초기화 ---------- */
