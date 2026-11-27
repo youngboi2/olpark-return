@@ -6,7 +6,7 @@ const path = require("path"), fs = require("fs"), { pathToFileURL } = require("u
 const root = path.join(__dirname, "..");
 const out = path.join(root, "analysis", "screens");
 fs.mkdirSync(out, { recursive: true });
-const url = pathToFileURL(path.join(root, "index.html")).href;
+const url = process.env.E2E_URL || pathToFileURL(path.join(root, "index.html")).href; // 배포본 점검: E2E_URL=https://...
 const checks = [];
 const ok = (name, cond, detail = "") => { checks.push({ name, pass: !!cond, detail }); console.log(cond ? "PASS" : "FAIL", name, detail); };
 
