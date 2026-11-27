@@ -1,5 +1,5 @@
 {
- "when": "2026-11-27T04:36:45.622Z",
+ "when": "2026-11-27T04:37:43.189Z",
  "checks": [
   {
    "name": "신고 즉시 후보 제시",
@@ -78,8 +78,8 @@
   },
   {
    "name": "콘솔 오류 없음",
-   "pass": false,
-   "detail": "Failed to load resource: the server responded with a status of 404 ()"
+   "pass": true,
+   "detail": ""
   }
  ]
 }
